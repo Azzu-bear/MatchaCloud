@@ -139,7 +139,7 @@ final class MiniCard {
         PixelFormat.TRANSLUCENT);
     lp.gravity = Gravity.TOP | Gravity.END;
     lp.x = Math.round(48 * u);
-    lp.y = Math.round(150 * u); // below dumbtv home's Options and Settings links
+    lp.y = Math.round(240 * u); // below dumbtv home's Options and Settings links
     view = new CardView(ctx, u);
     try {
       wm.addView(view, lp);
