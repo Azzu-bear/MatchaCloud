@@ -51,6 +51,7 @@ How the design evolved, from the first Ferrari-red version to matcha with clouds
 - Lyrics appear only when LRCLIB has them for the song. Only the title, artist and album are sent.
 - Pausing on the iPhone ends its AirPlay session; the player stays up (paused) for 10 minutes.
 - Starts with the TV and after app updates, so the speaker is always listed.
+- While a song is loaded and the home screen is in front, a small now-playing card sits in the top-right corner. It needs two permissions granted over ADB (see Install); without them it just stays hidden.
 - The speaker name is `SPEAKER_NAME` in `ReceiverService.java`.
 
 ## How it works
@@ -143,6 +144,13 @@ Install over ADB (ADB debugging on, in Settings › My Fire TV › Developer Opt
 adb connect <stick-ip>:5555
 adb push airplay/MatchaCloud.apk /data/local/tmp/pp.apk
 adb shell pm install -r /data/local/tmp/pp.apk
+```
+
+For the home-screen card, let Matcha Cloud draw over other apps and see which app is in front:
+
+```bash
+adb shell appops set tv.pitwall.player SYSTEM_ALERT_WINDOW allow
+adb shell appops set tv.pitwall.player GET_USAGE_STATS allow
 ```
 
 ## Credits

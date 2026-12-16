@@ -26,6 +26,7 @@ public final class ReceiverService extends Service implements RaopServer.Listene
   private NsdManager.RegistrationListener registration;
   private WifiManager.MulticastLock multicast;
   private WifiManager.WifiLock wifiLock;
+  private MiniCard card;
 
   static void start(Context c) {
     Intent i = new Intent(c, ReceiverService.class);
@@ -50,6 +51,8 @@ public final class ReceiverService extends Service implements RaopServer.Listene
       int port = raop.start(5000);
       advertise(mac, port);
       Log.i(TAG, "AirPlay speaker '" + SPEAKER_NAME + "' on port " + port);
+      card = new MiniCard(this); // now-playing card over the home screen
+      card.start();
     } catch (Exception e) {
       Log.e(TAG, "could not start", e);
     }
@@ -61,6 +64,7 @@ public final class ReceiverService extends Service implements RaopServer.Listene
 
   @Override public void onDestroy() {
     if (registration != null) try { nsd.unregisterService(registration); } catch (Exception ignored) { }
+    if (card != null) card.stop();
     if (raop != null) raop.stop();
     if (multicast != null) multicast.release();
     if (wifiLock != null) wifiLock.release();
