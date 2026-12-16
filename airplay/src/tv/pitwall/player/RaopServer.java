@@ -191,7 +191,11 @@ final class RaopServer {
       pcm = rtpmap.contains("L16");
       alac = pcm ? null : Alac.fromFmtp(fmtp);
       Log.i(TAG, "announce: " + rtpmap + " encrypted=" + (aesKey != null) + " from " + sender);
-      if (!NowPlaying.away) NowPlaying.clear(); // coming back from a pause: keep the song and art up
+      // Coming back from a pause on the same device: keep the song and art up. Anything else, a
+      // new session or a different device taking over, starts clean so no old art is left behind.
+      boolean sameDevice;
+      synchronized (NowPlaying.class) { sameDevice = NowPlaying.away && sender.equals(NowPlaying.sender); }
+      if (!sameDevice) NowPlaying.clear();
       NowPlaying.setConnected(true, sender);
       Log.i(TAG, "connected=" + NowPlaying.connected);
     }

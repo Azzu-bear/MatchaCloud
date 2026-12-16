@@ -29,6 +29,10 @@ No pairing and nothing to install on the phone. Just play, switch speaker, done.
 
 ![Matcha Cloud with karaoke lyrics: the line being sung fills in green](docs/screenshots/matcha-cloud-lyrics.png)
 
+Press Home while a song plays and a small now-playing card sits in the top-right corner of the home screen:
+
+<p align="center"><img src="docs/screenshots/matcha-cloud-home-card.png" width="480" alt="Now-playing card: Auld Lang Syne by Mediaeval Baebes, with a progress bar"></p>
+
 How the design evolved, from the first Ferrari-red version to matcha with clouds:
 
 | First version | Now |
