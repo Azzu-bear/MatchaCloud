@@ -122,7 +122,8 @@ Needs Homebrew's `openjdk@17` and `android-commandlinetools` (build-tools 34.0.0
 
 If `JAVA_HOME` and `ANDROID_HOME` are already set (as on CI), those are used instead of Homebrew.
 
-Both sign with `tiles/pitwall.keystore`, which is **not in git**. Without it, the first build makes a
+Both sign with `tiles/pitwall.keystore`, which is **not in git**. Its password isn't either: the
+build reads it from `PITWALL_KS_PASS`, or from the macOS Keychain item `matchacloud-signing`. Without it, the first build makes a
 throwaway key in `tiles/debug.keystore`, so a fresh clone still builds. An app that is already
 installed only takes updates signed with the same key, so keep a backup of yours.
 

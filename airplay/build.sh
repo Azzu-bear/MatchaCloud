@@ -14,6 +14,6 @@ javac --release 8 -encoding UTF-8 -classpath "$JAR" -d $OUT/classes $(find src -
 "$BT/aapt2" link -o $OUT/unsigned.apk -I "$JAR" --manifest AndroidManifest.xml $OUT/res.zip
 (cd $OUT/dex && zip -q ../unsigned.apk classes.dex)
 "$BT/zipalign" -f -p 4 $OUT/unsigned.apk $OUT/aligned.apk
-"$BT/apksigner" sign --ks "$KEYSTORE" --ks-pass pass:"$KS_PASS" --out MatchaCloud.apk $OUT/aligned.apk
+"$BT/apksigner" sign --ks "$KEYSTORE" --ks-pass env:PITWALL_KS_PASS --out MatchaCloud.apk $OUT/aligned.apk
 "$BT/apksigner" verify MatchaCloud.apk
 ls -la MatchaCloud.apk

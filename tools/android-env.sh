@@ -23,15 +23,28 @@ for need in "$BT/apksigner" "$JAR"; do
 done
 
 KEYSTORE=${PITWALL_KEYSTORE:-$REPO_ROOT/tiles/pitwall.keystore}
-KS_PASS=${PITWALL_KS_PASS:-pitwall}
-if [ ! -f "$KEYSTORE" ]; then
+if [ -f "$KEYSTORE" ]; then
+  # The real key's password is never in the repo: PITWALL_KS_PASS if set, else the macOS
+  # Keychain item "matchacloud-signing". To store it there:
+  #   security add-generic-password -a "$USER" -s matchacloud-signing -w
+  if [ -z "${PITWALL_KS_PASS:-}" ]; then
+    PITWALL_KS_PASS=$(security find-generic-password -a "$USER" -s matchacloud-signing -w 2>/dev/null || true)
+  fi
+  [ -n "${PITWALL_KS_PASS:-}" ] || {
+    echo "Found $KEYSTORE but not its password: set PITWALL_KS_PASS or add the Keychain item matchacloud-signing." >&2
+    exit 1
+  }
+else
   KEYSTORE=$REPO_ROOT/tiles/debug.keystore
-  KS_PASS=android
+  PITWALL_KS_PASS=android
   if [ ! -f "$KEYSTORE" ]; then
     echo "No tiles/pitwall.keystore: making a throwaway signing key in tiles/debug.keystore." >&2
-    keytool -genkeypair -keystore "$KEYSTORE" -storepass "$KS_PASS" -keypass "$KS_PASS" \
+    PITWALL_KS_PASS=$PITWALL_KS_PASS keytool -genkeypair -keystore "$KEYSTORE" \
+      -storepass:env PITWALL_KS_PASS -keypass:env PITWALL_KS_PASS \
       -alias debug -keyalg RSA -keysize 2048 -validity 10000 \
       -dname "CN=Matcha Cloud debug build" >/dev/null 2>&1
   fi
   echo "Signing with the throwaway key: an app already installed with a different key must be uninstalled first." >&2
 fi
+# apksigner reads it from the environment (--ks-pass env:...), so it never appears in a command line
+export PITWALL_KS_PASS
