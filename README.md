@@ -1,5 +1,7 @@
 # Matcha Cloud
 
+[![CI](https://github.com/Azzu-bear/MatchaCloud/actions/workflows/ci.yml/badge.svg)](https://github.com/Azzu-bear/MatchaCloud/actions/workflows/ci.yml)
+
 **Turn a Fire TV Stick into an AirPlay speaker with a screen.** Pick MatchaCloud in your iPhone's
 AirPlay menu and the TV plays the music and shows what's playing, with synced karaoke lyrics.
 
@@ -51,6 +53,64 @@ How the design evolved, from the first Ferrari-red version to matcha with clouds
 - Starts with the TV and after app updates, so the speaker is always listed.
 - The speaker name is `SPEAKER_NAME` in `ReceiverService.java`.
 
+## How it works
+
+```mermaid
+flowchart LR
+  subgraph PHONE["iPhone"]
+    APP["Music app<br/>(any app)"]
+    REM["DACP remote server"]
+  end
+  subgraph STICK["Fire TV Stick: Matcha Cloud"]
+    ADV["ReceiverService<br/>mDNS: _raop._tcp"]
+    RTSP["RaopServer session<br/>RTSP over TCP :5000"]
+    RTP["PitWallRtp<br/>UDP audio"]
+    CTL["PitWallCtl<br/>UDP control"]
+    TIM["PitWallTiming<br/>UDP timing"]
+    DEC["AES-CBC decrypt<br/>+ Alac decoder"]
+    JB["AudioOut jitter buffer<br/>~1 s reserve, by sequence no."]
+    OUT["PitWallAudio thread<br/>AudioTrack to TV speakers"]
+    NP["NowPlaying<br/>title, art, progress, volume"]
+    LY["Lyrics<br/>LRCLIB lookup"]
+    UI["PlayerActivity + PlayerView<br/>player, lyrics, earphones"]
+    DC["Dacp client"]
+  end
+  APP -- "finds the speaker" --> ADV
+  APP -- "ANNOUNCE, SETUP, RECORD,<br/>SET_PARAMETER (metadata, art)" --> RTSP
+  APP -- "encrypted ALAC packets" --> RTP
+  APP <-- "clock sync" --> TIM
+  RTP --> DEC --> JB --> OUT
+  JB -. "missing packet" .-> CTL
+  CTL -- "resend request" --> APP
+  APP -- "resent packets" --> CTL --> DEC
+  RTSP --> NP --> UI
+  NP --> LY --> UI
+  OUT -- "audible position,<br/>loudness" --> UI
+  UI -- "remote button" --> DC -- "HTTP: play/pause,<br/>next, volume" --> REM
+```
+
+**One song, step by step**
+
+1. `ReceiverService` advertises the stick over mDNS as an AirPlay 1 (RAOP) speaker, so it shows up in the iPhone's AirPlay menu.
+2. The iPhone connects over RTSP. It proves the speaker is genuine with an `Apple-Challenge`, which the stick answers by signing with the AirPort Express key. In `ANNOUNCE` it sends the AES key for the audio, encrypted with that key's RSA public half; the stick decrypts it with RSA-OAEP.
+3. `SETUP` opens three UDP sockets: audio, control (for resends) and timing. `RECORD` starts the stream.
+4. Each audio packet is an RTP header plus 352 frames of ALAC, AES-CBC encrypted. The stick decrypts it, decodes it with its own ALAC decoder, and files it in the jitter buffer by sequence number.
+5. The audio thread plays from the buffer in order, keeping about a second in reserve. A gap gets a resend request on the control channel. A packet that never arrives is played as 8 ms of silence so the timing holds, and drift is corrected one sample at a time.
+6. `SET_PARAMETER` carries the title, artist, album, artwork, progress and volume. The title starts an LRCLIB lookup, and the lyrics follow the audio position actually leaving the TV, not the phone's clock.
+7. Remote buttons go back to the iPhone as DACP HTTP requests, found through the `DACP-ID` and `Active-Remote` headers and the phone's own mDNS entry.
+
+**Threads**
+
+| Thread | Job |
+| --- | --- |
+| `PitWallRtsp` | One per connection: RTSP requests, keys, metadata |
+| `PitWallRtp` | Receives audio packets, decrypts, decodes |
+| `PitWallCtl` | Receives resent packets |
+| `PitWallTiming` | Answers and sends timing (clock sync) packets |
+| `PitWallAudio` | Feeds `AudioTrack` from the jitter buffer, measures loudness for the bounce |
+| `PitWallLyrics` | Fetches lyrics, one request per song |
+| UI thread | Draws the player at the display's frame rate |
+
 ## Building
 
 Needs Homebrew's `openjdk@17` and `android-commandlinetools` (build-tools 34.0.0, platform 34). No Gradle.
@@ -60,8 +120,21 @@ Needs Homebrew's `openjdk@17` and `android-commandlinetools` (build-tools 34.0.0
 ./tiles/build.sh     # -> tiles/PitWallTiles.apk
 ```
 
-Both sign with `tiles/pitwall.keystore`, which is **not in git**. Keep a backup: an update to the
-installed apps must be signed with the same key, or the old app has to be uninstalled first.
+If `JAVA_HOME` and `ANDROID_HOME` are already set (as on CI), those are used instead of Homebrew.
+
+Both sign with `tiles/pitwall.keystore`, which is **not in git**. Without it, the first build makes a
+throwaway key in `tiles/debug.keystore`, so a fresh clone still builds. An app that is already
+installed only takes updates signed with the same key, so keep a backup of yours.
+
+Test the ALAC decoder against Apple's own encoder (macOS only, needs `afconvert`):
+
+```bash
+./airplay/test/run.sh   # PASS: every sample matches
+```
+
+CI runs that test on macOS and builds the APK on every push. Each run's **Artifacts** section has
+`MatchaCloud-test-signed`, an APK signed with a throwaway key. It installs on a stick that doesn't
+have Matcha Cloud yet; to replace an install signed with another key, uninstall that one first.
 
 Install over ADB (ADB debugging on, in Settings › My Fire TV › Developer Options):
 
@@ -77,3 +150,7 @@ adb shell pm install -r /data/local/tmp/pp.apk
 - [shairport-sync](https://github.com/mikebrady/shairport-sync) as the reference for how AirPlay 1 works, and the source of the
   publicly known AirPort Express key used to answer the iPhone's challenge.
 - [LRCLIB](https://lrclib.net) for time-synced lyrics.
+
+## License
+
+[MIT](LICENSE).

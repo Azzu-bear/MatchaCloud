@@ -79,7 +79,8 @@ public class Glass {
       }
       File f = new File(icons, app.file + ".png");
       BufferedImage icon = f.exists() ? ImageIO.read(f) : null;
-      if (app.file.equals("luna")) icon = ImageIO.read(new File(icons, "luna_banner.png"));
+      File lunaBanner = new File(icons, "luna_banner.png");
+      if (app.file.equals("luna") && lunaBanner.exists()) icon = ImageIO.read(lunaBanner);
       Shape oldClip = g.getClip();
       g.setClip(plate);
       if (icon == null) {

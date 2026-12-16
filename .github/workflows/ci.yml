@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  alac-test:
+    name: ALAC decoder vs Apple's encoder
+    # afconvert (Apple's ALAC encoder) only exists on macOS
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - run: ./airplay/test/run.sh
+
+  build:
+    name: Build Matcha Cloud APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "build-tools;34.0.0 platforms;android-34"
+      # No real signing key in CI: build.sh makes a throwaway one, so this APK is for
+      # trying the app, not for updating an install signed with the owner's key.
+      - run: ./airplay/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MatchaCloud-test-signed
+          path: airplay/MatchaCloud.apk
