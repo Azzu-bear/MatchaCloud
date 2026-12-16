@@ -3,33 +3,43 @@ import java.nio.*;
 import java.nio.file.*;
 import tv.pitwall.player.Alac;
 
-// Round-trip test: write a stereo WAV, encode it to ALAC with macOS afconvert (Apple's own
-// encoder), decode every packet with Alac and compare with the original samples.
-// Usage: java -cp out AlacTest <workdir>
+// Round-trip test: decode a stereo signal that Apple's own ALAC encoder (macOS afconvert)
+// compressed, packet by packet with Alac, and compare with the original samples.
+// The signal is made here, the same on every machine (StrictMath, fixed random seed). The
+// encoded file is committed as test/fixtures/alac-reference.caf, so the test runs anywhere.
+// Usage: java -cp out AlacTest <workdir> <fixture.caf> [--regen]
+//   --regen (macOS only): re-encode the fixture with afconvert, then test against it.
 public class AlacTest {
   public static void main(String[] a) throws Exception {
     File dir = new File(a[0]);
     dir.mkdirs();
+    File caf = new File(a[1]);
+    boolean regen = a.length > 2 && a[2].equals("--regen");
     int rate = 44100, secs = 4, n = rate * secs;
     short[] pcm = new short[n * 2];
     java.util.Random rnd = new java.util.Random(7);
     for (int i = 0; i < n; i++) {
       double t = (double) i / rate;
-      double env = 0.5 + 0.5 * Math.sin(2 * Math.PI * 0.5 * t);
-      double l = 0.45 * Math.sin(2 * Math.PI * (220 + 60 * Math.sin(t)) * t) * env
-          + 0.2 * Math.sin(2 * Math.PI * 1320 * t) + 0.05 * (rnd.nextDouble() - 0.5);
-      double r = 0.4 * Math.sin(2 * Math.PI * 330 * t + 1) + 0.25 * Math.sin(2 * Math.PI * 97 * t)
+      double env = 0.5 + 0.5 * StrictMath.sin(2 * Math.PI * 0.5 * t);
+      double l = 0.45 * StrictMath.sin(2 * Math.PI * (220 + 60 * StrictMath.sin(t)) * t) * env
+          + 0.2 * StrictMath.sin(2 * Math.PI * 1320 * t) + 0.05 * (rnd.nextDouble() - 0.5);
+      double r = 0.4 * StrictMath.sin(2 * Math.PI * 330 * t + 1) + 0.25 * StrictMath.sin(2 * Math.PI * 97 * t)
           + 0.08 * (rnd.nextDouble() - 0.5);
       if (i > n / 2 && i < n / 2 + rate / 4) { l = 0; r = 0; } // a stretch of silence: zero runs
-      if (i > 3 * n / 4 && i < 3 * n / 4 + 2000) { l = r = 0.99 * Math.signum(Math.sin(t * 900)); } // loud square
+      if (i > 3 * n / 4 && i < 3 * n / 4 + 2000) { l = r = 0.99 * Math.signum(StrictMath.sin(t * 900)); } // loud square
       pcm[2 * i] = (short) Math.max(-32768, Math.min(32767, Math.round(l * 32767)));
       pcm[2 * i + 1] = (short) Math.max(-32768, Math.min(32767, Math.round(r * 32767)));
     }
-    File wav = new File(dir, "test.wav"), caf = new File(dir, "test.caf");
-    writeWav(wav, pcm, rate);
-    Process p = new ProcessBuilder("afconvert", "-f", "caff", "-d", "alac", wav.getPath(), caf.getPath())
-        .inheritIO().start();
-    if (p.waitFor() != 0) throw new RuntimeException("afconvert failed");
+    if (regen) {
+      File wav = new File(dir, "test.wav");
+      writeWav(wav, pcm, rate);
+      caf.getParentFile().mkdirs();
+      Process p = new ProcessBuilder("afconvert", "-f", "caff", "-d", "alac", wav.getPath(), caf.getPath())
+          .inheritIO().start();
+      if (p.waitFor() != 0) throw new RuntimeException("afconvert failed");
+      System.out.println("re-encoded " + caf + " with afconvert");
+    }
+    if (!caf.isFile()) throw new FileNotFoundException(caf + " (make it on a Mac with run.sh --regen)");
 
     ByteBuffer bb = ByteBuffer.wrap(Files.readAllBytes(caf.toPath())).order(ByteOrder.BIG_ENDIAN);
     bb.position(8);

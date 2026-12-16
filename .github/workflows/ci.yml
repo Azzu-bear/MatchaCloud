@@ -12,8 +12,9 @@ permissions:
 jobs:
   alac-test:
     name: ALAC decoder vs Apple's encoder
-    # afconvert (Apple's ALAC encoder) only exists on macOS
-    runs-on: macos-latest
+    # Decodes test/fixtures/alac-reference.caf, made once on a Mac with afconvert
+    # (Apple's ALAC encoder), so this needs no macOS runner.
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
