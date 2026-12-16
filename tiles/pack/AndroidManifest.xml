@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="tv.pitwall.tiles" android:versionCode="5" android:versionName="5.0">
+  <uses-sdk android:minSdkVersion="22" android:targetSdkVersion="28"/>
+  <application android:label="Pit Wall Tiles" android:hasCode="false" android:allowBackup="false">
+    <activity android:name="tv.pitwall.tiles.Pack" android:exported="true" android:enabled="true">
+      <intent-filter>
+        <action android:name="org.adw.launcher.THEMES"/>
+        <action android:name="com.novalauncher.THEME"/>
+        <category android:name="android.intent.category.DEFAULT"/>
+      </intent-filter>
+    </activity>
+  </application>
+</manifest>

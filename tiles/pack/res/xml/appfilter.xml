@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <item component="ComponentInfo{com.mvas.stb.emu.pro/com.mvas.stbemu.activities.MainActivity}" drawable="stbemu"/>
+  <item component="ComponentInfo{com.amazon.firetv.youtube/dev.cobalt.app.MainActivity}" drawable="youtube"/>
+  <item component="ComponentInfo{org.smarttube.stable/com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity}" drawable="smarttube"/>
+  <item component="ComponentInfo{com.amazon.firebat/com.amazon.pyrocore.IgnitionActivity}" drawable="primevideo"/>
+  <item component="ComponentInfo{com.netflix.ninja/com.netflix.ninja.MainActivity}" drawable="netflix"/>
+  <item component="ComponentInfo{com.disney.disneyplus/com.bamtechmedia.dominguez.main.MainActivity}" drawable="disneyplus"/>
+  <item component="ComponentInfo{com.amazon.spiderpork/com.amazon.spiderpork.activities.MainActivity}" drawable="luna"/>
+  <item component="ComponentInfo{com.amazon.bueller.music/com.amazon.music.MainActivity}" drawable="amazonmusic"/>
+  <item component="ComponentInfo{com.amazon.firetv.troubleshooting/com.amazon.firetv.troubleshooting.ui.MainActivity}" drawable="troubleshooting"/>
+  <item component="ComponentInfo{com.amazon.audiohome/com.amazon.audiohome.MainActivity}" drawable="musicandmore"/>
+  <item component="ComponentInfo{com.spotify.tv.android/com.spotify.tv.android.SpotifyTVActivity}" drawable="spotify"/>
+  <item component="ComponentInfo{tv.pitwall.player/tv.pitwall.player.PlayerActivity}" drawable="pitpocket"/>
+</resources>

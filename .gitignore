@@ -1,0 +1,29 @@
+# a copy of humblemuzzu/dumbtv, which has its own repo
+dumbtv/
+
+# build output
+*.apk
+*.idsig
+build/
+out-test/
+
+# app signing key: keep a backup somewhere safe, never in git
+*.keystore
+*.jks
+
+# generated tile previews
+tiles/glass/
+tiles/png/
+tiles/styles/
+
+.DS_Store
+
+# other companies' app icons and the tiles drawn from them: kept locally, not published
+tiles/icons/*
+!tiles/icons/pitpocket.png
+tiles/pack/res/drawable-nodpi/*
+!tiles/pack/res/drawable-nodpi/pitpocket.png
+!tiles/pack/res/drawable-nodpi/troubleshooting.png
+tiles/preview.png
+tiles/glass-preview.png
+docs/screenshots/firetv-home.png
